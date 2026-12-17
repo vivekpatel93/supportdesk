@@ -1,0 +1,38 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+
+def test_create_ticket():
+    payload = {
+        "title": "Can not login",
+        "description": "I am getting an error during login",
+        "priority": "high"
+
+    }
+    response = client.post("/tickets", json=payload)
+    assert response.status_code == 201
+    data = response.json()
+    assert data["title"] == "Can not login"
+    assert data["priority"] == "high"
+    assert data["status"] == "open"
+    assert isinstance(data["id"],int)
+    assert "created_at" in data
+
+def test_create_ticket_default_priority():
+    payload = {"title": "Change my email", "description": "Please update my email"}
+    response = client.post("/tickets", json=payload)
+    assert response.status_code == 201
+    assert response.json()["priority"] == "medium"
+
+
+def test_title_too_short():
+    payload = {"title": "Hi", "description": "Some long description"}
+    response = client.post("/tickets", json=payload)
+    assert response.status_code == 422
+
+
+def test_description_required():
+    response = client.post("/tickets", json={"title": "Valid title"})
+    assert response.status_code == 422
