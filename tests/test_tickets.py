@@ -36,3 +36,23 @@ def test_title_too_short():
 def test_description_required():
     response = client.post("/tickets", json={"title": "Valid title"})
     assert response.status_code == 422
+
+def test_list_tickets():
+    client.post("/tickets", json={"title": "List me", "description": "Some description"})
+    response = client.get("/tickets")
+    assert response.status_code == 200
+    assert len(response.json()) >= 1
+
+
+def test_get_ticket_by_id():
+    created = client.post(
+        "/tickets", json={"title": "Find me", "description": "Some description"}
+    ).json()
+    response = client.get(f"/tickets/{created['id']}")
+    assert response.status_code == 200
+    assert response.json()["title"] == "Find me"
+
+
+def test_get_ticket_not_found():
+    response = client.get("/tickets/999999")
+    assert response.status_code == 404

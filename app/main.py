@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 from app.schemas import TicketCreate, TicketOut
 from app.utils import clamp, format_greeting
@@ -36,3 +36,15 @@ def create_ticket(payload: TicketCreate):
     )
     tickets_db.append(ticket)
     return ticket
+
+@app.get("/tickets", response_model=list[TicketOut])
+def list_tickets():
+    return tickets_db
+
+
+@app.get("/tickets/{ticket_id}", response_model=TicketOut)
+def get_ticket(ticket_id: int):
+    for ticket in tickets_db:
+        if ticket.id == ticket_id:
+            return ticket
+    raise HTTPException(status_code=404, detail="Ticket not found")
