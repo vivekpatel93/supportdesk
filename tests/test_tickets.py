@@ -56,3 +56,31 @@ def test_get_ticket_by_id():
 def test_get_ticket_not_found():
     response = client.get("/tickets/999999")
     assert response.status_code == 404
+
+def test_invalid_priority_rejected():
+    payload = {
+        "title": "Valid title",
+        "description": "Some description",
+        "priority": "banana",
+    }
+    response = client.post("/tickets", json=payload)
+    assert response.status_code == 422
+
+
+def test_filter_by_status():
+    client.post("/tickets", json={"title": "Open one", "description": "Some description"})
+    response = client.get("/tickets", params={"status": "open"})
+    assert response.status_code == 200
+    for ticket in response.json():
+        assert ticket["status"] == "open"
+
+
+def test_filter_returns_empty_for_other_status():
+    response = client.get("/tickets", params={"status": "closed"})
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_invalid_status_filter():
+    response = client.get("/tickets", params={"status": "banana"})
+    assert response.status_code == 422
